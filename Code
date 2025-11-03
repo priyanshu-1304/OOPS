@@ -1,0 +1,203 @@
+#include <iostream>
+#include <fstream>
+#include <iomanip>
+#include <string>
+using namespace std;
+
+class Student {
+    int rollNo;
+    string name;
+    string course;
+    float marks;
+
+public:
+    void input() {
+        cout << "\nEnter Roll Number: ";
+        cin >> rollNo;
+        cin.ignore();
+        cout << "Enter Name: ";
+        getline(cin, name);
+        cout << "Enter Course: ";
+        getline(cin, course);
+        cout << "Enter Marks: ";
+        cin >> marks;
+    }
+
+    void display() const {
+        cout << left << setw(10) << rollNo
+             << setw(25) << name
+             << setw(20) << course
+             << setw(10) << marks << endl;
+    }
+
+    int getRollNo() const { return rollNo; }
+
+    void modify() {
+        cout << "\nModify Details for Roll No: " << rollNo << endl;
+        cin.ignore();
+        cout << "Enter New Name: ";
+        getline(cin, name);
+        cout << "Enter New Course: ";
+        getline(cin, course);
+        cout << "Enter New Marks: ";
+        cin >> marks;
+    }
+
+    void writeToFile(ofstream &out) const {
+        out << rollNo << "|" << name << "|" << course << "|" << marks << endl;
+    }
+
+    bool readFromFile(ifstream &in) {
+        string line;
+        if (getline(in, line)) {
+            size_t p1 = line.find('|');
+            size_t p2 = line.find('|', p1 + 1);
+            size_t p3 = line.find('|', p2 + 1);
+
+            rollNo = stoi(line.substr(0, p1));
+            name = line.substr(p1 + 1, p2 - p1 - 1);
+            course = line.substr(p2 + 1, p3 - p2 - 1);
+            marks = stof(line.substr(p3 + 1));
+            return true;
+        }
+        return false;
+    }
+};
+
+void addStudent() {
+    ofstream file("students.txt", ios::app);
+    Student s;
+    s.input();
+    s.writeToFile(file);
+    cout << "\n✅ Student record added successfully!\n";
+    file.close();
+}
+
+void displayAll() {
+    ifstream file("students.txt");
+    Student s;
+    cout << "\n================== STUDENT RECORDS ==================\n";
+    cout << left << setw(10) << "RollNo"
+         << setw(25) << "Name"
+         << setw(20) << "Course"
+         << setw(10) << "Marks" << endl;
+    cout << "-----------------------------------------------------\n";
+
+    while (s.readFromFile(file)) {
+        s.display();
+    }
+    file.close();
+}
+
+void searchStudent() {
+    ifstream file("students.txt");
+    int roll;
+    cout << "\nEnter Roll Number to Search: ";
+    cin >> roll;
+    Student s;
+    bool found = false;
+
+    while (s.readFromFile(file)) {
+        if (s.getRollNo() == roll) {
+            cout << "\n✅ Student Found:\n";
+            cout << left << setw(10) << "RollNo"
+                 << setw(25) << "Name"
+                 << setw(20) << "Course"
+                 << setw(10) << "Marks" << endl;
+            s.display();
+            found = true;
+            break;
+        }
+    }
+
+    if (!found)
+        cout << "\n❌ No record found with Roll No " << roll << endl;
+
+    file.close();
+}
+
+void modifyStudent() {
+    ifstream file("students.txt");
+    ofstream temp("temp.txt");
+    int roll;
+    cout << "\nEnter Roll Number to Modify: ";
+    cin >> roll;
+    Student s;
+    bool found = false;
+
+    while (s.readFromFile(file)) {
+        if (s.getRollNo() == roll) {
+            s.modify();
+            found = true;
+        }
+        s.writeToFile(temp);
+    }
+
+    file.close();
+    temp.close();
+    remove("students.txt");
+    rename("temp.txt", "students.txt");
+
+    if (found)
+        cout << "\n✅ Record updated successfully!\n";
+    else
+        cout << "\n❌ No record found with that Roll Number.\n";
+}
+
+void deleteStudent() {
+    ifstream file("students.txt");
+    ofstream temp("temp.txt");
+    int roll;
+    cout << "\nEnter Roll Number to Delete: ";
+    cin >> roll;
+    Student s;
+    bool found = false;
+
+    while (s.readFromFile(file)) {
+        if (s.getRollNo() != roll) {
+            s.writeToFile(temp);
+        } else {
+            found = true;
+        }
+    }
+
+    file.close();
+    temp.close();
+    remove("students.txt");
+    rename("temp.txt", "students.txt");
+
+    if (found)
+        cout << "\n✅ Record deleted successfully!\n";
+    else
+        cout << "\n❌ Record not found!\n";
+}
+
+int main() {
+    int choice;
+
+    do {
+        cout << "\n===== STUDENT MANAGEMENT SYSTEM =====";
+        cout << "\n1. Add Student";
+        cout << "\n2. Display All Students";
+        cout << "\n3. Search Student";
+        cout << "\n4. Modify Student";
+        cout << "\n5. Delete Student";
+        cout << "\n6. Exit";
+        cout << "\nEnter your choice: ";
+        cin >> choice;
+
+        switch (choice) {
+        case 1: addStudent(); break;
+        case 2: displayAll(); break;
+        case 3: searchStudent(); break;
+        case 4: modifyStudent(); break;
+        case 5: deleteStudent(); break;
+        case 6: cout << "\nExiting program...\n"; break;
+        default: cout << "\nInvalid choice! Try again.\n";
+        }
+
+    } while (choice != 6);
+
+    return 0;
+}
+  
